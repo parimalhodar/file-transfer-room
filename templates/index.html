@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- BASIC META - REQUIRED FOR GOOGLE -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- 🎯 CRITICAL SEO TAGS - GOOGLE SEARCHABLE -->
+    <title>Real-Time File Transfer - Secure Temporary File Sharing</title>
+    <meta name="description"
+        content="Free real-time file transfer. Share files securely with auto-delete after 15 minutes. No registration, instant setup, works on all devices.">
+    <meta name="keywords"
+        content="file transfer, real-time file sharing, secure file sharing, temporary file transfer, send large files, instant file sharing">
+    <meta name="author" content="Parimal Hodar">
+    <meta name="robots" content="index, follow">
+
+    <!-- GOOGLE VERIFICATION -->
+    <meta name="google-site-verification" content="googlef56d84775932f480" />
+
+    <!-- OPEN GRAPH - FOR SOCIAL SHARING -->
+    <meta property="og:title" content="Real-Time File Transfer">
+    <meta property="og:description" content="Share files instantly. Auto-delete after 15 minutes. No registration.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://fileportal.onrender.com/">
+    <meta property="og:image" content="https://fileportal.onrender.com/static/preview.jpg">
+
+    <!-- TWITTER CARD -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Real-Time File Transfer">
+    <meta name="twitter:description" content="Share files instantly. Auto-delete after 15 minutes.">
+    <meta name="twitter:image" content="https://fileportal.onrender.com/static/preview.jpg">
+
+    <!-- CANONICAL URL - PREVENTS DUPLICATE CONTENT ISSUES -->
+    <link rel="canonical" href="https://fileportal.onrender.com/">
+
+    <!-- FAVICON -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- THEME COLOR -->
+    <meta name="theme-color" content="#667eea">
+
+    <!-- STRUCTURED DATA - HELPS GOOGLE UNDERSTAND YOUR SITE -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Real-Time File Transfer",
+        "description": "Secure temporary file sharing with auto-delete after 15 minutes",
+        "applicationCategory": "File Sharing",
+        "operatingSystem": "All",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "featureList": [
+            "Real-time file updates",
+            "Auto-delete after 15 minutes",
+            "No registration required",
+            "Multiple file upload"
+        ],
+        "url": "https://fileportal.onrender.com/",
+        "creator": {
+            "@type": "Person",
+            "name": "Parimal Hodar"
+        }
+    }
+    </script>
+
+    <style>
+        /* Minimal inline styles for clean look */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 4px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .error-box {
+            background: #ffebee;
+            padding: 15px;
+            border-radius: 12px;
+            color: #c62828;
+            text-align: center;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            text-align: center;
+            color: white;
+            font-size: 13px;
+        }
+
+        .footer p {
+            margin: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 60px;
+        }
+
+        /* 🟢 NEW: Upload-from-home-page card */
+        .drop-zone {
+            border: 2px dashed #b9a7f0;
+            border-radius: 14px;
+            padding: 22px 15px;
+            text-align: center;
+            cursor: pointer;
+            background: #faf8ff;
+            transition: all 0.25s;
+            margin-bottom: 15px;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: #667eea;
+            background: #f1ecff;
+        }
+
+        .drop-zone .dz-icon {
+            font-size: 30px;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .drop-zone .dz-title {
+            font-weight: 600;
+            color: #444;
+            font-size: 15px;
+            display: block;
+        }
+
+        .drop-zone .dz-hint {
+            color: #888;
+            font-size: 12px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        #home-file-input {
+            display: none;
+        }
+
+        .selected-files {
+            display: none;
+            background: #f5f5f7;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #444;
+            text-align: left;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+
+        .selected-files ul {
+            margin: 6px 0 0;
+            padding-left: 18px;
+        }
+
+        .selected-files li {
+            margin-bottom: 3px;
+            word-break: break-all;
+        }
+
+        /* 🟢 NEW: Two-step progress (1. create room → 2. upload files) */
+        .steps {
+            display: none;
+            margin-bottom: 15px;
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f5f5f7;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #777;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .step.active {
+            background: #ede7ff;
+            color: #4b3a8f;
+            font-weight: 600;
+        }
+
+        .step.done {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .step.failed {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .step .step-badge {
+            width: 26px;
+            height: 26px;
+            flex: 0 0 26px;
+            border-radius: 50%;
+            background: #ddd;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .step.active .step-badge {
+            background: #667eea;
+        }
+
+        .step.done .step-badge {
+            background: #4CAF50;
+        }
+
+        .step.failed .step-badge {
+            background: #c62828;
+        }
+
+        .step-detail {
+            font-size: 12px;
+            font-weight: 400;
+            color: #888;
+            display: block;
+        }
+
+        .progress-track {
+            display: block;
+            height: 8px;
+            background: #e6e6ec;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .progress-fill {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.2s;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .divider {
+            text-align: center;
+            color: #aaa;
+            font-size: 12px;
+            margin: 0 0 12px;
+        }
+
+        /* 🟢 NEW: Home page share-text box */
+        .paste-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .paste-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .paste-meta {
+            text-align: right;
+            font-size: 11px;
+            color: #999;
+            margin: 4px 0 12px;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 24px;
+            }
+
+            .container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- MINIMAL VISIBLE CONTENT - CLEAN AND SIMPLE -->
+    <div class="container">
+        <h1>📁 Real-Time File Transfer</h1>
+        <p class="subtitle">Share files instantly • Auto-delete after 15 min • No registration</p>
+
+        <!-- 🟢 NEW: UPLOAD FILES - AUTO CREATES ROOM (STEP 1) THEN UPLOADS (STEP 2) -->
+        <div class="card">
+            <h2>📤 Upload Files</h2>
+
+            <form action="/create_and_upload" method="POST" enctype="multipart/form-data" id="home-upload-form">
+                <div class="drop-zone" id="drop-zone">
+                    <span class="dz-icon">📎</span>
+                    <span class="dz-title">Choose files or drop them here</span>
+                    <span class="dz-hint">Room is created and files upload automatically - no extra click</span>
+                </div>
+
+                <input type="file" name="file" id="home-file-input" multiple>
+
+                <div class="selected-files" id="selected-files"></div>
+
+                <!-- TWO-STEP PROGRESS -->
+                <div class="steps" id="upload-steps">
+                    <div class="step" id="step-1">
+                        <span class="step-badge">1</span>
+                        <span>
+                            Create room
+                            <span class="step-detail" id="step-1-detail">Waiting...</span>
+                        </span>
+                    </div>
+                    <div class="step" id="step-2">
+                        <span class="step-badge">2</span>
+                        <span style="flex:1">
+                            Upload files
+                            <span class="step-detail" id="step-2-detail">Waiting...</span>
+                            <span class="progress-track">
+                                <span class="progress-fill" id="upload-progress-fill"></span>
+                            </span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Only shown when JavaScript is off - normally files upload on their own -->
+                <noscript>
+                    <button type="submit" class="btn btn-primary">Create Room &amp; Upload</button>
+                </noscript>
+            </form>
+        </div>
+
+        <!-- 🟢 NEW: SHARE TEXT - AUTO CREATES ROOM (STEP 1) THEN SENDS TEXT (STEP 2) -->
+        <div class="card">
+            <h2>📝 Share Text</h2>
+            <p class="divider">Paste a link, code, address or note - we create the room for you.</p>
+
+            <form action="/create_and_paste" method="POST" id="home-paste-form">
+                <textarea name="text" id="home-paste-input" class="paste-input" rows="4"
+                    placeholder="Paste or type your text here..." maxlength="20000"></textarea>
+                <div class="paste-meta"><span id="home-paste-counter">0 / 20000</span></div>
+
+                <!-- TWO-STEP PROGRESS -->
+                <div class="steps" id="paste-steps">
+                    <div class="step" id="paste-step-1">
+                        <span class="step-badge">1</span>
+                        <span>
+                            Create room
+                            <span class="step-detail" id="paste-step-1-detail">Waiting...</span>
+                        </span>
+                    </div>
+                    <div class="step" id="paste-step-2">
+                        <span class="step-badge">2</span>
+                        <span>
+                            Share text
+                            <span class="step-detail" id="paste-step-2-detail">Waiting...</span>
+                        </span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="home-paste-btn">📨 Send Text</button>
+            </form>
+        </div>
+
+        <!-- CREATE EMPTY ROOM - CORE FUNCTIONALITY -->
+        <div class="card">
+            <h2>🚪 Start Empty Room</h2>
+            <p class="divider">No files yet? Create the room first and upload inside.</p>
+            <form action="/create" method="POST">
+                <button type="submit" class="btn btn-primary">Create Room (15 Min)</button>
+            </form>
+        </div>
+
+        <!-- JOIN ROOM - CORE FUNCTIONALITY -->
+        <div class="card">
+            <h2>📥 Join Room</h2>
+            <form action="/join" method="POST">
+                <input type="text" name="code" placeholder="Enter 6-digit code" pattern="[0-9]{6}" maxlength="6"
+                    required>
+                <button type="submit" class="btn btn-secondary">Join Room</button>
+            </form>
+        </div>
+
+        <!-- ERROR DISPLAY (if any) -->
+        {% if error %}
+        <div class="error-box">
+            <p>{{ error }}</p>
+        </div>
+        {% endif %}
+
+        <!-- SIMPLE INFO TEXT -->
+        <p style="text-align: center; color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 20px;">
+            ✓ Real-time sync • ✓ Multiple files • ✓ 100MB limit
+        </p>
+    </div>
+
+    <!-- 🟢 NEW: AUTOMATIC TWO-STEP FLOW (1. create room → 2. upload files / share text) -->
+    <script>
+        (function () {
+            var MAX_BYTES = 100 * 1024 * 1024;   // must match MAX_CONTENT_LENGTH on the server
+            var MAX_TEXT = 20000;                // must match MAX_NOTE_LENGTH on the server
+            var busy = false;                    // stops a second flow starting mid-upload
+
+            // ── Shared helpers ──────────────────────────────────────────────
+            function markStep(stepEl, detailEl, state, detail) {
+                stepEl.classList.remove('active', 'done', 'failed');
+                if (state) { stepEl.classList.add(state); }
+                if (detail !== undefined) { detailEl.textContent = detail; }
+            }
+
+            // STEP 1 for both flows: ask the server for a fresh room
+            function createRoom() {
+                return fetch('/api/create', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function (res) {
+                    if (!res.ok) { throw new Error('Could not create the room. Please try again.'); }
+                    return res.json();
+                });
+            }
+
+            function humanSize(bytes) {
+                var units = ['B', 'KB', 'MB', 'GB'];
+                var i = 0;
+                while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+                return bytes.toFixed(1) + ' ' + units[i];
+            }
+
+            // ── FLOW A: pick files → room is created and files upload automatically ──
+            var input = document.getElementById('home-file-input');
+            var dropZone = document.getElementById('drop-zone');
+            var list = document.getElementById('selected-files');
+            var steps = document.getElementById('upload-steps');
+            var step1 = document.getElementById('step-1');
+            var step2 = document.getElementById('step-2');
+            var step1Detail = document.getElementById('step-1-detail');
+            var step2Detail = document.getElementById('step-2-detail');
+            var progressFill = document.getElementById('upload-progress-fill');
+
+            function showSelection(files) {
+                var total = 0;
+                var html = '<strong>' + files.length + ' file(s) selected</strong><ul>';
+                for (var i = 0; i < files.length; i++) {
+                    total += files[i].size;
+                    html += '<li>' + files[i].name + ' &mdash; ' + humanSize(files[i].size) + '</li>';
+                }
+                html += '</ul><p style="margin:8px 0 0;color:#666;">Total: ' + humanSize(total) + '</p>';
+                list.innerHTML = html;
+                list.style.display = 'block';
+                return total;
+            }
+
+            function resetUploadUI(message) {
+                busy = false;
+                dropZone.style.pointerEvents = '';
+                dropZone.querySelector('.dz-title').textContent = 'Choose files or drop them here';
+                if (message) { alert(message); }
+            }
+
+            // Kicks off as soon as files are chosen or dropped - no button needed
+            function startUpload(files) {
+                if (busy || !files || !files.length) { return; }
+
+                var total = showSelection(files);
+                if (total > MAX_BYTES) {
+                    list.innerHTML += '<p style="color:#c62828;margin:8px 0 0;">Total ' + humanSize(total) +
+                        ' exceeds the 100MB limit. Please choose smaller files.</p>';
+                    return;
+                }
+
+                busy = true;
+                dropZone.style.pointerEvents = 'none';
+                dropZone.querySelector('.dz-title').textContent = 'Working... please wait';
+                steps.style.display = 'block';
+                progressFill.style.width = '0';
+
+                // ── STEP 1: create the room ──
+                markStep(step1, step1Detail, 'active', 'Creating your room...');
+                markStep(step2, step2Detail, null, 'Waiting...');
+
+                createRoom().then(function (data) {
+                    markStep(step1, step1Detail, 'done', 'Room ' + data.code + ' created');
+
+                    // ── STEP 2: upload the files into that room ──
+                    markStep(step2, step2Detail, 'active', 'Starting upload...');
+
+                    var fd = new FormData();
+                    for (var i = 0; i < files.length; i++) { fd.append('file', files[i]); }
+
+                    var roomUrl = data.room_url || ('/room/' + data.code);
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('POST', '/upload/' + data.code, true);
+                    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                    xhr.withCredentials = true;
+
+                    xhr.upload.addEventListener('progress', function (evt) {
+                        if (evt.lengthComputable) {
+                            var pct = Math.round((evt.loaded / evt.total) * 100);
+                            progressFill.style.width = pct + '%';
+                            step2Detail.textContent = 'Uploading... ' + pct + '%';
+                        }
+                    });
+
+                    xhr.onload = function () {
+                        if (xhr.status >= 200 && xhr.status < 300) {
+                            progressFill.style.width = '100%';
+                            markStep(step2, step2Detail, 'done', 'Upload complete - opening room...');
+                            var body = {};
+                            try { body = JSON.parse(xhr.responseText); } catch (err) { }
+                            window.location.href = body.room_url || roomUrl;
+                        } else if (xhr.status === 413) {
+                            markStep(step2, step2Detail, 'failed', 'Files too large');
+                            resetUploadUI('Files are too large. Maximum total size is 100MB.');
+                        } else {
+                            markStep(step2, step2Detail, 'failed', 'Upload failed');
+                            alert('Upload failed. Room ' + data.code +
+                                ' was created - opening it so you can retry there.');
+                            window.location.href = roomUrl;
+                        }
+                    };
+
+                    xhr.onerror = function () {
+                        markStep(step2, step2Detail, 'failed', 'Network error');
+                        alert('Network error during upload. Room ' + data.code +
+                            ' is ready - opening it so you can retry there.');
+                        window.location.href = roomUrl;
+                    };
+
+                    xhr.send(fd);
+                }).catch(function (err) {
+                    markStep(step1, step1Detail, 'failed', 'Failed');
+                    resetUploadUI(err.message || 'Something went wrong. Please try again.');
+                });
+            }
+
+            dropZone.addEventListener('click', function () {
+                if (!busy) { input.click(); }
+            });
+
+            ['dragenter', 'dragover'].forEach(function (evt) {
+                dropZone.addEventListener(evt, function (e) {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(function (evt) {
+                dropZone.addEventListener(evt, function (e) {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                });
+            });
+
+            dropZone.addEventListener('drop', function (e) {
+                if (e.dataTransfer && e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    startUpload(input.files);
+                }
+            });
+
+            input.addEventListener('change', function () {
+                startUpload(input.files);
+            });
+
+            // Without JS this listener never runs and the <noscript> button posts
+            // the form to /create_and_upload, which does both steps server-side.
+            document.getElementById('home-upload-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                startUpload(input.files);
+            });
+
+            // ── FLOW B: paste text + Send → room is created, then the text is shared ──
+            var pasteForm = document.getElementById('home-paste-form');
+            var pasteInput = document.getElementById('home-paste-input');
+            var pasteBtn = document.getElementById('home-paste-btn');
+            var pasteCounter = document.getElementById('home-paste-counter');
+            var pasteSteps = document.getElementById('paste-steps');
+            var pStep1 = document.getElementById('paste-step-1');
+            var pStep2 = document.getElementById('paste-step-2');
+            var pStep1Detail = document.getElementById('paste-step-1-detail');
+            var pStep2Detail = document.getElementById('paste-step-2-detail');
+
+            pasteInput.addEventListener('input', function () {
+                pasteCounter.textContent = pasteInput.value.length + ' / ' + MAX_TEXT;
+            });
+
+            pasteForm.addEventListener('submit', function (e) {
+                var text = pasteInput.value.trim();
+
+                if (!text) {
+                    e.preventDefault();
+                    alert('Please paste some text before sending.');
+                    return;
+                }
+
+                // Progressive enhancement: without fetch the plain form POST
+                // to /create_and_paste does both steps on the server.
+                if (!window.fetch || !window.FormData) { return; }
+
+                e.preventDefault();
+                if (busy) { return; }
+
+                busy = true;
+                pasteBtn.disabled = true;
+                pasteBtn.textContent = 'Working...';
+                pasteSteps.style.display = 'block';
+
+                // ── STEP 1: create the room ──
+                markStep(pStep1, pStep1Detail, 'active', 'Creating your room...');
+                markStep(pStep2, pStep2Detail, null, 'Waiting...');
+
+                createRoom().then(function (data) {
+                    markStep(pStep1, pStep1Detail, 'done', 'Room ' + data.code + ' created');
+
+                    // ── STEP 2: share the text in that room ──
+                    markStep(pStep2, pStep2Detail, 'active', 'Sharing your text...');
+
+                    var body = new FormData();
+                    body.append('text', text);
+
+                    return fetch('/paste/' + data.code, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: body
+                    }).then(function (res) {
+                        return res.json().then(function (payload) {
+                            return { ok: res.ok, payload: payload, data: data };
+                        });
+                    });
+                }).then(function (result) {
+                    var roomUrl = result.data.room_url || ('/room/' + result.data.code);
+                    if (result.ok && result.payload.success) {
+                        markStep(pStep2, pStep2Detail, 'done', 'Text shared - opening room...');
+                    } else {
+                        markStep(pStep2, pStep2Detail, 'failed', 'Failed');
+                        alert(result.payload.error ||
+                            'Could not share the text. Room ' + result.data.code +
+                            ' was created - opening it so you can retry there.');
+                    }
+                    window.location.href = roomUrl;
+                }).catch(function (err) {
+                    markStep(pStep1, pStep1Detail, 'failed', 'Failed');
+                    busy = false;
+                    pasteBtn.disabled = false;
+                    pasteBtn.textContent = '\ud83d\udce8 Send Text';
+                    alert(err.message || 'Something went wrong. Please try again.');
+                });
+            });
+        })();
+    </script>
+
+    <!-- SIMPLE FOOTER - ONLY WHAT YOU WANT -->
+    <footer class="footer">
+        <p>📧 parimalhodar.dev@gmail.com | 👨‍💻 Parimal Hodar</p>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,9 @@
+__pycache__/
+uploads/
+*.pyc
+.env
+
+# Local virtual environment - never push this (it is machine-specific and huge)
+.venv/
+venv/
+env/

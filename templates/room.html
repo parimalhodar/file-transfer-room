@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- SEO Meta Tags -->
+    <title>Room {{ code }} - Real-Time File Transfer | Secure File Sharing</title>
+    <meta name="description"
+        content="Join room {{ code }} for secure real-time file transfer. Share files instantly with auto-delete after 15 minutes. No registration required.">
+    <meta name="keywords"
+        content="file transfer room {{ code }}, secure file sharing, real-time file transfer, temporary file upload">
+    <meta name="robots" content="noindex, nofollow"> <!-- Prevent search engines from indexing rooms -->
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Room {{ code }} - Real-Time File Transfer">
+    <meta property="og:description"
+        content="Join this secure room for instant file sharing. Auto-deletes in 15 minutes.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.url }}">
+
+    <!-- Canonical -->
+    <link rel="canonical" href="{{ request.url }}">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <!-- Socket.IO Client Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.js"></script>
+
+    <!-- QR Code Library (Lightweight) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* Inline style for the danger button to ensure it looks red immediately */
+        .btn-danger {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 75, 43, 0.4);
+        }
+
+        .home-link {
+            display: block;
+            text-align: center;
+            color: #666;
+            text-decoration: none;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        .home-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Button row for better layout */
+        .button-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .button-row button {
+            flex: 1;
+            margin: 0;
+            white-space: nowrap;
+            padding: 12px 5px;
+        }
+
+        /* Room header with navigation */
+        .room-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .room-header h1 {
+            margin-bottom: 0;
+            font-size: clamp(20px, 5vw, 28px);
+        }
+
+        .nav-icons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-icon {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-size: 20px;
+            transition: all 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        .nav-icon:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* File item improvements */
+        .file-item {
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .file-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+            transform: translateX(2px);
+        }
+
+        .file-sender-badge {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .history-list {
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        .history-item {
+            padding: 5px 0;
+            border-bottom: 1px dashed #ddd;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-time {
+            color: #999;
+            font-size: 11px;
+            margin-right: 8px;
+        }
+
+        .history-user {
+            color: #667eea;
+            font-weight: 600;
+            margin-left: 5px;
+        }
+
+        /* Upload progress indicator */
+        .upload-progress {
+            height: 4px;
+            background: #f0f0f0;
+            border-radius: 2px;
+            margin: 10px 0;
+            overflow: hidden;
+            display: none;
+        }
+
+        .upload-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Toast notification */
+        .toast-notification {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            display: none;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translate(-50%, 20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translate(-50%, 0);
+                opacity: 1;
+            }
+        }
+
+        /* 🟢 NEW: Drag & drop + auto-upload states for the room uploader */
+        .file-label-hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            font-weight: 400;
+            color: #999;
+        }
+
+        .file-label.dragover {
+            border-color: #667eea;
+            background: #f0f0ff;
+            color: #4b3a8f;
+        }
+
+        .file-label.uploading {
+            border-style: solid;
+            border-color: #667eea;
+            background: #f0f0ff;
+            cursor: progress;
+        }
+
+        /* 🟢 NEW: Extend time button */
+        .btn-extend {
+            display: block;
+            width: 100%;
+            margin-top: 12px;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-extend:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(67, 160, 71, 0.4);
+        }
+
+        .btn-extend:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 🟢 NEW: Shared text box */
+        .paste-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .paste-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .paste-meta {
+            text-align: right;
+            font-size: 11px;
+            color: #999;
+            margin: 4px 0 10px;
+        }
+
+        .notes-container {
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .note-item {
+            background: #f7f6ff;
+            border: 1px solid #e4e0ff;
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+        }
+
+        .note-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .note-time {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .btn-copy-note {
+            margin-left: auto;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-copy-note:hover {
+            background: #5568d3;
+        }
+
+        .btn-copy-note.copied {
+            background: #4CAF50;
+        }
+
+        .note-text {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            color: #333;
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        /* Mobile optimizations */
+        @media (max-width: 600px) {
+            .button-row {
+                flex-direction: column;
+            }
+
+            .button-row button {
+                width: 100%;
+            }
+
+            .room-header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .nav-icons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body data-room-code="{{ code }}" data-current-user="{{ current_user }}"
+    data-remaining-seconds="{{ remaining_seconds }}"
+    data-join-url="{{ url_for('join_via_link', code=code, _external=True) }}">
+
+    <div class="container">
+        <!-- Room Header with Navigation - UPDATED (GitHub removed) -->
+        <div class="room-header">
+            <h1>🔐 Room {{ code }}</h1>
+            <div class="nav-icons">
+                <a href="{{ url_for('index') }}" class="nav-icon" title="Home">🏠</a>
+                <a href="{{ url_for('about') }}" class="nav-icon" title="About">📄</a>
+                <a href="{{ url_for('contact') }}" class="nav-icon" title="Contact">📞</a>
+            </div>
+        </div>
+
+        <p class="subtitle">Share this code or scan QR to transfer files in real-time</p>
+
+        <!-- Timer & Code Section -->
+        <div class="card">
+            <div class="timer-container">
+                <div class="timer-label">⏳ Room expires in:</div>
+                <div class="countdown-timer">
+                    <div id="timer-display">Loading...</div>
+                </div>
+                <div id="timer-warning" class="timer-warning" style="display: none;">
+                    ⚠️ Less than 2 minutes remaining! Download files now.
+                </div>
+
+                <!-- 🟢 NEW: EXTEND ROOM TIME -->
+                <button type="button" class="btn-extend" id="extend-btn" onclick="extendRoom()">
+                    ⏱️ Add {{ extend_mins }} More Minutes
+                </button>
+                <p class="info" style="margin-top: 6px;">
+                    Press this any time before the room expires to keep it alive {{ extend_mins }} minutes longer.
+                </p>
+            </div>
+
+            <div class="code-display-small" onclick="copyCode()" style="cursor: pointer;" title="Click to copy">
+                {{ code }} 📋
+            </div>
+
+            <!-- QR Code Container -->
+            <div id="qrcode-container"
+                style="display: flex; flex-direction: column; align-items: center; margin: 15px 0; padding: 10px; background: #fff; border-radius: 10px;">
+                <div id="qrcode"></div>
+                <p
+                    style="margin-top: 10px; font-size: 12px; color: #888; font-weight: bold; text-transform: uppercase;">
+                    📱 Scan to Join on Mobile
+                </p>
+            </div>
+
+            <!-- Buttons in a single row -->
+            <div class="button-row">
+                <button class="btn-copy-small" onclick="copyCode()">📋 Copy Code</button>
+                <button class="btn-copy-small" onclick="copyLink()" style="background: #4a90e2;">🔗 Copy Join
+                    Link</button>
+            </div>
+            <div class="button-row" style="margin-top: 5px;">
+                <button class="btn-copy-small" onclick="shareRoom()" style="background: #25D366;">📱 Share via
+                    WhatsApp</button>
+            </div>
+
+            <p class="info">✨ Share this code or link - others will see files in real-time</p>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="card">
+            <h2>📤 Upload Files</h2>
+            <form action="{{ url_for('upload_file', code=code) }}" method="POST" enctype="multipart/form-data"
+                id="uploadForm">
+                <div class="file-input-wrapper">
+                    <input type="file" name="file" id="file-input" multiple required>
+                    <label for="file-input" class="file-label" id="file-label">
+                        📁 Click to Choose Files or Drop Them Here (Max 100MB total)
+                        <span class="file-label-hint">Upload starts automatically - no button needed</span>
+                    </label>
+                </div>
+
+                <!-- File list preview -->
+                <div id="file-list" class="file-list"></div>
+
+                <!-- Upload progress bar -->
+                <div class="upload-progress" id="upload-progress">
+                    <div class="upload-progress-bar" id="upload-progress-bar"></div>
+                </div>
+
+                <!-- Only shown when JavaScript is off - normally upload starts on its own -->
+                <noscript>
+                    <button type="submit" class="btn btn-primary">⬆️ Upload Files</button>
+                </noscript>
+            </form>
+            <div class="info">✅ Multiple files supported • 🔒 Auto-delete after 15 minutes</div>
+        </div>
+
+        <!-- 🟢 NEW: SHARED TEXT BOX - paste here, others copy with one click -->
+        <div class="card">
+            <h2>📝 Shared Text</h2>
+            <p class="info" style="margin-bottom: 10px;">
+                Paste any text (link, code, address, OTP…) and press Send — everyone in the room can copy it instantly.
+            </p>
+
+            <form action="{{ url_for('paste_text', code=code) }}" method="POST" id="paste-form">
+                <textarea name="text" id="paste-input" class="paste-input" rows="4"
+                    placeholder="Paste or type your text here..." maxlength="20000"></textarea>
+                <div class="paste-meta">
+                    <span id="paste-counter">0 / 20000</span>
+                </div>
+                <button type="submit" class="btn btn-primary" id="paste-btn">📨 Send Text</button>
+            </form>
+
+            <h3 style="margin-top: 18px; font-size: 16px;">
+                Shared messages (<span id="note-count">{{ notes|length }}</span>)
+            </h3>
+
+            <div id="notes-container" class="notes-container">
+                {% for note in notes %}
+                <div class="note-item">
+                    <div class="note-header">
+                        <span class="note-time">🕒 {{ note.time }}</span>
+                        {% if note.sender == current_user %}
+                        <span class="file-sender-badge">You</span>
+                        {% endif %}
+                        <button type="button" class="btn-copy-note" onclick="copyNote(this)">📋 Copy</button>
+                    </div>
+                    <pre class="note-text">{{ note.text }}</pre>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div id="no-notes-message" class="info" {% if notes %}style="display:none;" {% endif %}>
+                💬 No text shared yet. Paste something above and press Send.
+            </div>
+        </div>
+
+        <!-- Files Section -->
+        <div class="card">
+            <h2>📥 Available Files (<span id="file-count">{{ files|length }}</span>)</h2>
+
+            {% if files %}
+            <div id="download-all-container">
+                <a href="{{ url_for('download_all', code=code) }}" class="btn btn-download">
+                    📦 Download All as ZIP ({{ files|length }} files)
+                </a>
+            </div>
+
+            <div id="files-container" class="files-container">
+                {% for file in files %}
+                <div class="file-item" data-index="{{ loop.index0 }}" data-filename="{{ file.original_name }}">
+                    <div class="file-icon">📄</div>
+                    <div class="file-info">
+                        <div class="file-name" title="{{ file.original_name }}">{{ file.original_name }}</div>
+                        <div class="file-meta">
+                            <span class="file-type">{{ file.type }}</span>
+                            <span class="file-size">{{ file.size }}</span>
+                            {% if file.sender == current_user %}
+                            <span class="file-sender-badge">You</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <a href="{{ url_for('download_file', code=code, index=loop.index0) }}" class="btn-icon"
+                        title="Download {{ file.original_name }}">⬇️</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div id="no-files-message" class="info">
+                📭 No files uploaded yet. Be the first to share!
+                <p style="margin-top: 10px; font-size: 12px;">Files appear here instantly when someone uploads.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Activity History -->
+        <div class="card">
+            <h3>📊 Activity History</h3>
+            <div id="history-container" class="history-list">
+                {% for entry in history %}
+                <div class="history-item">
+                    <span class="history-time">{{ entry.time }}</span>
+                    <span class="history-action">{{ entry.action }}</span>
+                    {% if entry.user == current_user %}
+                    <span class="history-user">(You)</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="history-item" style="text-align: center; color: #999;">
+                    No activity yet
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Exit & Delete Section -->
+        <div class="card" style="border: 2px solid #ffebee;">
+            <h3 style="color: #c62828;">⚠️ Danger Zone</h3>
+            <p class="info" style="margin-bottom: 15px;">⚠️ Delete the room and all files immediately. This cannot be
+                undone.</p>
+
+            <form action="{{ url_for('destroy_room', code=code) }}" method="POST"
+                onsubmit="return confirm('⚠️ ARE YOU ABSOLUTELY SURE?\n\nThis will permanently delete the room and ALL files for everyone. This action cannot be undone.');">
+                <button type="submit" class="btn-danger">❌ Exit & Delete Room Permanently</button>
+            </form>
+
+            <a href="{{ url_for('index') }}" class="home-link">⬅️ Go Home (Keep Room Open)</a>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast-notification"></div>
+
+    <script>
+        // Get configuration from data attributes
+        var roomCode = document.body.getAttribute('data-room-code');
+        var currentUser = document.body.getAttribute('data-current-user');
+        var remainingSeconds = parseInt(document.body.getAttribute('data-remaining-seconds'));
+        var joinUrl = window.location.origin + "/j/" + roomCode;
+
+        // Initialize Socket.IO
+        var socket = io();
+
+        // 🟢 QR CODE GENERATION
+        try {
+            new QRCode(document.getElementById("qrcode"), {
+                text: joinUrl,
+                width: 160,
+                height: 160,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        } catch (e) {
+            console.error("QR Code library not loaded", e);
+            document.getElementById("qrcode-container").style.display = "none";
+        }
+
+        // 🟢 UTILITY FUNCTIONS
+        function showToast(message, duration = 3000) {
+            var toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+
+            setTimeout(function () {
+                toast.style.display = 'none';
+            }, duration);
+        }
+
+        // 🟢 COPY FUNCTIONS
+        function copyCode() {
+            navigator.clipboard.writeText(roomCode).then(function () {
+                showToast('✅ Room code copied to clipboard!', 2000);
+
+                // Visual feedback on the code display
+                var codeDisplay = document.querySelector('.code-display-small');
+                codeDisplay.style.background = '#4CAF50';
+                codeDisplay.style.color = 'white';
+                setTimeout(function () {
+                    codeDisplay.style.background = '#f5f5f5';
+                    codeDisplay.style.color = '#667eea';
+                }, 500);
+            }).catch(function (err) {
+                console.error('Could not copy text: ', err);
+                showToast('❌ Failed to copy code', 2000);
+            });
+        }
+
+        function copyLink() {
+            navigator.clipboard.writeText(joinUrl).then(function () {
+                showToast('✅ Join link copied to clipboard!', 2000);
+            }).catch(function (err) {
+                console.error('Could not copy text: ', err);
+                showToast('❌ Failed to copy link', 2000);
+            });
+        }
+
+        function shareRoom() {
+            var text = `Join my file transfer room!\n\nRoom Code: ${roomCode}\nLink: ${joinUrl}\n\nFiles auto-delete after 15 minutes.`;
+            var whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        // Join the room via Socket.IO
+        socket.on('connect', function () {
+            console.log('Connected to server');
+            socket.emit('join', { code: roomCode });
+        });
+
+        // 🟢 HANDLE ROOM DESTRUCTION
+        socket.on('room_destroyed', function () {
+            if (timerInterval) clearInterval(timerInterval);
+            showToast('🚫 Room has been closed by the owner', 4000);
+            setTimeout(function () {
+                window.location.href = '/';
+            }, 2000);
+        });
+
+        // Handle new files uploaded by other users
+        socket.on('new_files', function (data) {
+            console.log('New files received:', data);
+            if (data.sender === currentUser) {
+                showToast(`✅ ${data.files.length} file(s) uploaded!`, 2500);
+            } else {
+                showToast(`📥 ${data.files.length} new file(s) received!`, 3000);
+            }
+
+            // Remove "no files" message if it exists
+            var noFilesMsg = document.getElementById('no-files-message');
+            if (noFilesMsg) {
+                noFilesMsg.remove();
+            }
+
+            // Get or create files container
+            var filesContainer = document.getElementById('files-container');
+            if (!filesContainer) {
+                filesContainer = document.createElement('div');
+                filesContainer.id = 'files-container';
+                filesContainer.className = 'files-container';
+                var parentCard = document.querySelector('#file-count').closest('.card');
+
+                // Add download all button if it doesn't exist
+                var downloadAllContainer = document.getElementById('download-all-container');
+                if (!downloadAllContainer) {
+                    downloadAllContainer = document.createElement('div');
+                    downloadAllContainer.id = 'download-all-container';
+                    downloadAllContainer.innerHTML = '<a href="/download_all/' + roomCode + '" class="btn btn-download">📦 Download All as ZIP</a>';
+                    parentCard.appendChild(downloadAllContainer);
+                }
+
+                parentCard.appendChild(filesContainer);
+            }
+
+            // Add each new file to the list with animation
+            data.files.forEach(function (file, index) {
+                setTimeout(function () {
+                    var fileItem = createFileElement(file);
+                    filesContainer.insertAdjacentHTML('beforeend', fileItem);
+
+                    // Highlight new file
+                    var newFile = filesContainer.lastElementChild;
+                    newFile.style.animation = 'slideIn 0.5s ease';
+                }, index * 100);
+            });
+
+            // Update file count
+            updateFileCount();
+        });
+
+        // Handle file download notifications
+        socket.on('file_downloaded', function (data) {
+            if (data.user !== currentUser) {
+                showToast(`📥 Someone downloaded: ${data.filename}`, 2000);
+            }
+        });
+
+        // Create file element HTML
+        function createFileElement(file) {
+            var isSender = file.sender === currentUser;
+            var senderBadge = isSender ? '<span class="file-sender-badge">You</span>' : '';
+
+            return '<div class="file-item" data-index="' + file.index + '" data-filename="' + file.original_name + '">' +
+                '<div class="file-icon">📄</div>' +
+                '<div class="file-info">' +
+                '<div class="file-name" title="' + file.original_name + '">' + file.original_name + '</div>' +
+                '<div class="file-meta">' +
+                '<span class="file-type">' + file.type + '</span>' +
+                '<span class="file-size">' + file.size + '</span>' +
+                senderBadge +
+                '</div>' +
+                '</div>' +
+                '<a href="/download/' + roomCode + '/' + file.index + '" class="btn-icon" title="Download ' + file.original_name + '">⬇️</a>' +
+                '</div>';
+        }
+
+        // Update file count
+        function updateFileCount() {
+            var fileItems = document.querySelectorAll('.file-item');
+            var count = fileItems.length;
+            document.getElementById('file-count').textContent = count;
+
+            // Update download all button text
+            var downloadAllBtn = document.querySelector('#download-all-container .btn-download');
+            if (downloadAllBtn) {
+                downloadAllBtn.innerHTML = '📦 Download All as ZIP (' + count + ' file' + (count !== 1 ? 's' : '') + ')';
+            }
+        }
+
+        // 🟢 NEW: AUTO-UPLOAD - choosing or dropping files uploads them right away
+        var fileInput = document.getElementById('file-input');
+        var fileLabel = document.getElementById('file-label');
+        var fileList = document.getElementById('file-list');
+        var progressBar = document.getElementById('upload-progress');
+        var progressFill = document.getElementById('upload-progress-bar');
+        var uploading = false;
+
+        var LABEL_IDLE = '\ud83d\udcc1 Click to Choose Files or Drop Them Here (Max 100MB total)' +
+            '<span class="file-label-hint">Upload starts automatically - no button needed</span>';
+
+        function resetUploader() {
+            uploading = false;
+            fileInput.value = '';
+            fileInput.disabled = false;
+            fileLabel.classList.remove('uploading');
+            fileLabel.innerHTML = LABEL_IDLE;
+            progressBar.style.display = 'none';
+            progressFill.style.width = '0%';
+        }
+
+        // Show what was picked, and return the total size in bytes
+        function showPickedFiles(files) {
+            fileList.innerHTML = '';
+            var totalSize = 0;
+
+            var listContainer = document.createElement('div');
+            listContainer.style.cssText = 'margin: 10px 0; padding: 10px; background: #f5f5f5; border-radius: 8px;';
+
+            Array.from(files).forEach(function (file) {
+                totalSize += file.size;
+                var row = document.createElement('div');
+                row.style.cssText = 'padding: 5px 0; color: #666; font-size: 14px; display: flex; justify-content: space-between;';
+                var name = document.createElement('span');
+                name.textContent = '\ud83d\udcc4 ' + file.name;
+                var size = document.createElement('span');
+                size.textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+                row.appendChild(name);
+                row.appendChild(size);
+                listContainer.appendChild(row);
+            });
+
+            var totalDiv = document.createElement('div');
+            totalDiv.style.cssText = 'margin-top: 8px; padding-top: 8px; border-top: 1px solid #ddd; font-weight: 600; color: #667eea;';
+            totalDiv.textContent = 'Total: ' + (totalSize / 1024 / 1024).toFixed(2) + ' MB / 100 MB';
+
+            if (totalSize > 100 * 1024 * 1024) {
+                totalDiv.style.color = '#c62828';
+                totalDiv.textContent += ' \u274c Exceeds limit!';
+            }
+
+            listContainer.appendChild(totalDiv);
+            fileList.appendChild(listContainer);
+            return totalSize;
+        }
+
+        // Starts as soon as files are chosen or dropped - no button press
+        function autoUpload(files) {
+            if (uploading || !files || !files.length) { return; }
+
+            var totalSize = showPickedFiles(files);
+            if (totalSize > 100 * 1024 * 1024) {
+                showToast('\u274c Too large - maximum is 100MB in total', 3500);
+                fileInput.value = '';
+                return;
+            }
+
+            uploading = true;
+            fileInput.disabled = true;
+            fileLabel.classList.add('uploading');
+            fileLabel.innerHTML = '\u2b06\ufe0f Uploading ' + files.length + ' file(s)...';
+            progressBar.style.display = 'block';
+            progressFill.style.width = '0%';
+
+            var fd = new FormData();
+            for (var i = 0; i < files.length; i++) { fd.append('file', files[i]); }
+
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/upload/' + roomCode, true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.withCredentials = true;
+
+            xhr.upload.addEventListener('progress', function (evt) {
+                if (evt.lengthComputable) {
+                    var pct = Math.round((evt.loaded / evt.total) * 100);
+                    progressFill.style.width = pct + '%';
+                    fileLabel.innerHTML = '\u2b06\ufe0f Uploading ' + files.length + ' file(s)... ' + pct + '%';
+                }
+            });
+
+            xhr.onload = function () {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    progressFill.style.width = '100%';
+                    fileList.innerHTML = '';
+                    resetUploader();
+                    // The uploaded files arrive through the 'new_files' socket event.
+                    // If the socket is down, reload so they still show up.
+                    if (!socket.connected) { window.location.reload(); }
+                } else if (xhr.status === 413) {
+                    resetUploader();
+                    showToast('\u274c Files too large - maximum is 100MB in total', 3500);
+                } else if (xhr.status === 404) {
+                    resetUploader();
+                    showToast('\u274c This room no longer exists', 3500);
+                } else {
+                    resetUploader();
+                    showToast('\u274c Upload failed - please try again', 3500);
+                }
+            };
+
+            xhr.onerror = function () {
+                resetUploader();
+                showToast('\u274c Network error - upload failed', 3500);
+            };
+
+            xhr.send(fd);
+        }
+
+        fileInput.addEventListener('change', function (e) {
+            autoUpload(e.target.files);
+        });
+
+        // Drag & drop straight onto the label
+        ['dragenter', 'dragover'].forEach(function (evt) {
+            fileLabel.addEventListener(evt, function (e) {
+                e.preventDefault();
+                if (!uploading) { fileLabel.classList.add('dragover'); }
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(function (evt) {
+            fileLabel.addEventListener(evt, function (e) {
+                e.preventDefault();
+                fileLabel.classList.remove('dragover');
+            });
+        });
+
+        fileLabel.addEventListener('drop', function (e) {
+            if (!uploading && e.dataTransfer && e.dataTransfer.files.length) {
+                autoUpload(e.dataTransfer.files);
+            }
+        });
+
+        // Stop the browser opening a file that was dropped outside the label
+        ['dragover', 'drop'].forEach(function (evt) {
+            document.addEventListener(evt, function (e) { e.preventDefault(); });
+        });
+
+        // Without JS this never runs and the <noscript> button posts the form normally
+        document.getElementById('uploadForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            autoUpload(fileInput.files);
+        });
+
+        // 🟢 IMPROVED TIMER LOGIC
+        var endTime;
+        var timerInterval;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            endTime = Date.now() + (remainingSeconds * 1000);
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        });
+
+        function updateTimer() {
+            var now = Date.now();
+            var timeLeft = Math.floor((endTime - now) / 1000);
+
+            if (timeLeft <= 0) {
+                document.getElementById('timer-display').textContent = 'EXPIRED';
+                document.getElementById('timer-display').style.color = '#c62828';
+
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;  // 🟢 lets an extension restart the countdown
+                }
+
+                showToast('⏰ Room has expired! Redirecting...', 3000);
+                setTimeout(function () {
+                    window.location.href = '/';
+                }, 3000);
+                return;
+            }
+
+            var minutes = Math.floor(timeLeft / 60);
+            var seconds = timeLeft % 60;
+            document.getElementById('timer-display').textContent =
+                minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+
+            if (timeLeft <= 120) {
+                document.getElementById('timer-display').style.color = '#f57c00';
+                document.getElementById('timer-warning').style.display = 'block';
+            }
+
+            if (timeLeft <= 30) {
+                document.getElementById('timer-display').style.color = '#c62828';
+            }
+        }
+
+        // 🟢 NEW: EXTEND ROOM TIME (+{{ extend_mins }} MINUTES)
+        function applyRemainingSeconds(seconds) {
+            endTime = Date.now() + (seconds * 1000);
+
+            // Clear the "about to expire" styling - it will come back if needed
+            document.getElementById('timer-warning').style.display = 'none';
+            document.getElementById('timer-display').style.color = '';
+
+            if (!timerInterval) {
+                timerInterval = setInterval(updateTimer, 1000);
+            }
+            updateTimer();
+        }
+
+        function extendRoom() {
+            var btn = document.getElementById('extend-btn');
+            btn.disabled = true;
+            btn.textContent = '⏱️ Adding time...';
+
+            fetch('/extend/' + roomCode, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (res) {
+                    return res.json().then(function (body) {
+                        return { ok: res.ok, body: body };
+                    });
+                })
+                .then(function (result) {
+                    if (result.ok && result.body.success) {
+                        applyRemainingSeconds(result.body.remaining_seconds);
+                        showToast('✅ Added ' + result.body.added_minutes + ' more minutes!', 2500);
+                    } else {
+                        if (typeof result.body.remaining_seconds === 'number') {
+                            applyRemainingSeconds(result.body.remaining_seconds);
+                        }
+                        showToast('⚠️ ' + (result.body.error || 'Could not extend the room'), 3500);
+                    }
+                })
+                .catch(function () {
+                    showToast('❌ Network error - could not extend the room', 3000);
+                })
+                .then(function () {
+                    btn.disabled = false;
+                    btn.textContent = '⏱️ Add {{ extend_mins }} More Minutes';
+                });
+        }
+
+        // Someone else extended the room - update our countdown too
+        socket.on('room_extended', function (data) {
+            applyRemainingSeconds(data.remaining_seconds);
+            if (data.user !== currentUser) {
+                showToast('⏱️ Someone added ' + data.added_minutes + ' minutes to this room', 3000);
+            }
+        });
+
+        // 🟢 NEW: SHARED TEXT BOX
+        var pasteInput = document.getElementById('paste-input');
+        var pasteForm = document.getElementById('paste-form');
+        var pasteBtn = document.getElementById('paste-btn');
+        var pasteCounter = document.getElementById('paste-counter');
+        var notesContainer = document.getElementById('notes-container');
+        var noNotesMessage = document.getElementById('no-notes-message');
+
+        pasteInput.addEventListener('input', function () {
+            pasteCounter.textContent = pasteInput.value.length + ' / 20000';
+        });
+
+        function updateNoteCount() {
+            var count = notesContainer.querySelectorAll('.note-item').length;
+            document.getElementById('note-count').textContent = count;
+            noNotesMessage.style.display = count ? 'none' : '';
+        }
+
+        // Build a note element safely (textContent, so pasted text is never treated as HTML)
+        function addNoteElement(note, highlight) {
+            var item = document.createElement('div');
+            item.className = 'note-item';
+
+            var header = document.createElement('div');
+            header.className = 'note-header';
+
+            var time = document.createElement('span');
+            time.className = 'note-time';
+            time.textContent = '🕒 ' + note.time;
+            header.appendChild(time);
+
+            if (note.sender === currentUser) {
+                var badge = document.createElement('span');
+                badge.className = 'file-sender-badge';
+                badge.textContent = 'You';
+                header.appendChild(badge);
+            }
+
+            var copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'btn-copy-note';
+            copyBtn.textContent = '📋 Copy';
+            copyBtn.onclick = function () { copyNote(copyBtn); };
+            header.appendChild(copyBtn);
+
+            var pre = document.createElement('pre');
+            pre.className = 'note-text';
+            pre.textContent = note.text;
+
+            item.appendChild(header);
+            item.appendChild(pre);
+            notesContainer.appendChild(item);
+
+            if (highlight) {
+                item.style.animation = 'slideIn 0.5s ease';
+            }
+
+            notesContainer.scrollTop = notesContainer.scrollHeight;
+            updateNoteCount();
+        }
+
+        // Copy one shared message to the clipboard
+        function copyNote(btn) {
+            var text = btn.closest('.note-item').querySelector('.note-text').textContent;
+
+            function done() {
+                var original = btn.textContent;
+                btn.textContent = '✅ Copied';
+                btn.classList.add('copied');
+                setTimeout(function () {
+                    btn.textContent = original;
+                    btn.classList.remove('copied');
+                }, 1500);
+                showToast('✅ Text copied to clipboard!', 2000);
+            }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(function () {
+                    fallbackCopy(text, done);
+                });
+            } else {
+                fallbackCopy(text, done);
+            }
+        }
+
+        // Clipboard fallback for older / non-secure-context browsers
+        function fallbackCopy(text, onSuccess) {
+            var temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                onSuccess();
+            } catch (err) {
+                showToast('❌ Failed to copy - please select the text manually', 3000);
+            }
+            document.body.removeChild(temp);
+        }
+
+        pasteForm.addEventListener('submit', function (e) {
+            var text = pasteInput.value.trim();
+            if (!text) {
+                e.preventDefault();
+                showToast('⚠️ Nothing to send - the text box is empty', 2500);
+                return;
+            }
+
+            // Without fetch the plain form POST still works
+            if (!window.fetch) { return; }
+
+            e.preventDefault();
+            pasteBtn.disabled = true;
+            pasteBtn.textContent = 'Sending...';
+
+            var body = new FormData();
+            body.append('text', text);
+
+            fetch('/paste/' + roomCode, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: body
+            })
+                .then(function (res) {
+                    return res.json().then(function (data) {
+                        return { ok: res.ok, data: data };
+                    });
+                })
+                .then(function (result) {
+                    if (result.ok && result.data.success) {
+                        pasteInput.value = '';
+                        pasteCounter.textContent = '0 / 20000';
+                        showToast('✅ Text shared with the room!', 2000);
+                        // The note itself arrives through the 'new_note' socket event
+                    } else {
+                        showToast('⚠️ ' + (result.data.error || 'Could not share the text'), 3000);
+                    }
+                })
+                .catch(function () {
+                    showToast('❌ Network error - text was not shared', 3000);
+                })
+                .then(function () {
+                    pasteBtn.disabled = false;
+                    pasteBtn.textContent = '📨 Send Text';
+                });
+        });
+
+        // Someone (including us) shared text - show it for everyone
+        socket.on('new_note', function (data) {
+            addNoteElement(data.note, true);
+            if (data.note.sender !== currentUser) {
+                showToast('📝 New text shared - press Copy to grab it', 3000);
+            }
+        });
+
+        // Set up the initial copy buttons rendered by the server
+        updateNoteCount();
+
+        // Handle page unload
+        window.addEventListener('beforeunload', function () {
+            socket.emit('leave', { code: roomCode });
+        });
+
+        // Add animation keyframes
+        var style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes slideIn {
+                from {
+                    opacity: 0;
+                    transform: translateX(-20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateX(0);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+
+    <!-- UPDATED Footer - GitHub removed -->
+    <!-- Simplified Footer -->
+    <footer class="footer">
+        <p>
+            📧 parimalhodar.dev@gmail.com | 👨‍💻 Designed & Developed by Parimal Hodar
+        </p>
+    </footer>
+
+</body>
+
+</html>
